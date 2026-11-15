@@ -3,7 +3,7 @@ EMPTY = 0
 PLAYER = 1
 APPONANT = 2
 
-local symbols = {
+symbols = {
 	[PLAYER] = "●",
 	[APPONANT] = "○",
 	[EMPTY] = "-",
@@ -137,7 +137,7 @@ function checkGame(board)
 		finished = true
 	end
 
-	return finished, win
+	return finished
 end
 
 function copyBoard(board)

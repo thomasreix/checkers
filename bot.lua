@@ -1,4 +1,7 @@
-local function availableMoves(board)
+local bot = {}
+bot.name = "bot"
+
+bot.availableMoves = function (board)
 	local moves = {}
 	for y, row in ipairs(board) do
 		for x, cell in ipairs(row) do
@@ -29,15 +32,10 @@ local function availableMoves(board)
 	return moves
 end
 
-local function play(board)
-	local moves = availableMoves(board)
+bot.play = function (board)
+	local moves = bot.availableMoves(board)
 	local move = moves[1]
 	return move
 end
 
-return {
-	name = "bot",
-	play = function(board)
-		return play(board)
-	end,
-}
+return bot
