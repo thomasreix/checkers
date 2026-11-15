@@ -4,8 +4,8 @@ PLAYER = 1
 APPONANT = 2
 
 symbols = {
-	[PLAYER] = "●",
-	[APPONANT] = "○",
+	[PLAYER] = "⏺",
+	[APPONANT] = "◯",
 	[EMPTY] = "-",
 	[BLANK] = " ",
 }
@@ -163,7 +163,7 @@ function printBoard(board, index)
 	for y, row in ipairs(printedBoard) do
 		local printedRow = ""
 		for x, cell in ipairs(row) do
-			printedRow = printedRow .. symbols[cell] .. " "
+			printedRow = printedRow .. symbols[cell] .. "  "
 		end
 		print(printedRow)
 	end
@@ -180,10 +180,10 @@ function printBoards(boards, columns)
 				local board = boards[boardIndex]
 				if board then
 					for x, cell in ipairs(board[row]) do
-						printedRow = printedRow .. symbols[cell] .. " "
+						printedRow = printedRow .. symbols[cell] .. "  "
 					end
 				end
-				printedRow = printedRow .. "   "
+				printedRow = printedRow .. "    "
 			end
 			print(printedRow)
 		end
