@@ -76,8 +76,10 @@ game.play = function()
 		game.reset()
 		local game.players.starter = game.count % 2 + 1
 		game.display()
-		if starter == 1 then
-			game.board = 
+		if starter == 1 then game.board = game.reverse(game.invert(board)) end
+		local game.turn = 0
+		local game.finished = false
+		while not finis
 
 game.play = function(players, totalGames)
 	for gameCount = 1, totalGames do

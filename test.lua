@@ -1,4 +1,3 @@
-
 describe("bot.play", function()
   it("returns the first available move", function()
     local board = defaultBoard(8)
