@@ -1,67 +1,119 @@
-BLANK = -1
-EMPTY = 0
-PLAYER = 1
-APPONANT = 2
+local game = {}
 
-symbols = {
-	[PLAYER] = "⏺",
-	[APPONANT] = "◯",
-	[EMPTY] = "-",
-	[BLANK] = " ",
+game.size = 10
+
+game.blank = -1
+game.empty = 0
+
+game.player = {
+	pawn = 1,
+	queen = 2,
+}
+game.apponant = {
+	pawn = 3,
+	queen = 4,
 }
 
-function defaultBoard(size)
-	local board = {}
-	local formation = size / 2 - 1
-	for y = 1, size do
-		local cell
+game.characters = {
+	[game.blank] = " ",
+	[game.empty] = "-",
+	[game.player.pawn] = "●",
+	[game.player.queen] = "◉",	
+	[game.apponant.pawn] = "○",
+	[game.apponant.queen] = "◎",
+}
+
+game.reset = function()
+	local game.formation = game.size / 2 - 1
+	for y = 1, game.size do
+		local game.cell = game.empty
 		if y <= formation then
-			cell = PLAYER
-		elseif y > size - formation then
-			cell = APPONANT
-		else
-			cell = EMPTY
+			game.cell = game.player
+		elseif y > game.size - game.formation then
+			game.cell = game.apponant
 		end
-		local row = {}
-		for x = 1, size do
+		local game.row = {}
+		for x = 1, game.size do
 			if (y + x) % 2 == 0 then
-				row[x] = cell
+				game.row[x] = game.cell
 			else
-				row[x] = BLANK
+				game.row[x] = game.blank
 			end
 		end
-		board[y] = row
+		game[y] = game.row
 	end
-	return board
 end
 
-function reverseBoard(board)
-	local size = #board
-	local reversedBoard = {}
-	for y, row in ipairs(board) do
+game.reverse = function()
+	local size = #game
+	local game.reversed = {}
+	for y, row in ipairs(game) do
 		local index = size - y + 1
-		reversedBoard[index] = row
+		game.reversed[index] = row
 	end
-	return reversedBoard
+	return game.reversed
 end
 
-function invertBoard(board)
-	local invertedBoard = {}
-	for y, row in ipairs(board) do
-		local invertedRow = {}
-		for x, cell in ipairs(row) do
-			local invertedCell = cell
-			if cell ~= BLANK and cell ~= EMPTY then
-				invertedCell = cell == PLAYER and APPONANT or PLAYER
-			end
-			invertedRow[x] = invertedCell
+game.invert = function()
+	local game.inverted = {}
+	for game.y, game.row in ipairs(game) do
+		local game.inverted.row = {}
+		for game.x, game.cell in ipairs(game.row) do
+			local game.inverted.cell = game.cell
+			if     game.cell == game.player.pawn    then game.cell = game.apponant.pawn  end
+			elseif game.cell == game.player.queen   then game.cell = game.apponant.queen end
+			elseif game.cell == game.apponant.pawn  then game.cell = game.player.pawn    end
+			elseif game.cell == game.apponant.queen then game.cell = game.player.queen   end
+			game.inverted.row[x] = game.inverted.cell
 		end
-		invertedBoard[y] = invertedRow
+		game.inverted[y] = game.inverted.row
 	end
-	return invertedBoard
+	return game.inverted
 end
 
-function checkErrors(board, move)
+game.play = function()
+	for game.count = 1, game.amount do
+		game.reset()
+		local game.players.starter = game.count % 2 + 1
+		game.display()
+		if starter == 1 then
+			game.board = 
+
+game.play = function(players, totalGames)
+	for gameCount = 1, totalGames do
+		local board = defaultBoard(8)
+		local starter = gameCount % 2 + 1
+		--printBoard(board, starter - 1)
+		if starter == 1 then
+			board = reverseBoard(invertBoard(board))
+		end
+		local game = {}
+		local turn = 0
+		local finished = false
+		while not finished do
+			local index = (turn + starter - 1) % 2 + 1
+			local player = players[index]
+
+			local move = player.play(board)
+			local error = checkErrors(board, move)
+
+			if error ~= nil then
+				finished = true
+			else
+				board = updateGame(board, move)
+				--printBoard(board, index)
+				board = reverseBoard(invertBoard(board))
+				finished = checkGame(board)
+				turn = turn + 1
+				game[turn] = move
+			end
+		end
+		games[gameCount] = game
+	end
+end
+
+-- TODO update the game with the new spesifications
+game.errors = function(board, move)
 	local error = nil
 	local size = #board
 
@@ -94,14 +146,14 @@ function checkErrors(board, move)
 	return error
 end
 
-function updateGame(board, move)
+game.update = function(board, move)
 	local updatedBoard = board
 	updatedBoard[move.start.y][move.start.x] = EMPTY
 	updatedBoard[move.finish.y][move.finish.x] = PLAYER
 	return updatedBoard
 end
 
-function checkGame(board)
+game.status = function(board)
 	local finished = false
 	for x, cell in ipairs(board[1]) do
 		if cell == APPONANT then
@@ -140,7 +192,7 @@ function checkGame(board)
 	return finished
 end
 
-function copyBoard(board)
+game.copy = function(board)
 	local copiedBoard = {}
 	for y, row in ipairs(board) do
 		local copiedRow = {}
@@ -152,7 +204,7 @@ function copyBoard(board)
 	return copiedBoard
 end
 
-function printBoard(board, index)
+game.display = (board, index)
 	local printedBoard = board
 	if index == 1 then
 		printedBoard = reverseBoard(invertBoard(board))
@@ -180,14 +232,13 @@ function printBoards(boards, columns)
 				local board = boards[boardIndex]
 				if board then
 					for x, cell in ipairs(board[row]) do
-						printedRow = printedRow .. symbols[cell] .. "  "
+						printedRow = printedRow .. symbols[cell] .. " "
 					end
 				end
-				printedRow = printedRow .. "    "
+				printedRow = printedRow .. "   "
 			end
 			print(printedRow)
 		end
-		print()
 	end
 end
 
@@ -219,37 +270,5 @@ function printGames(games, players, columns)
 	end
 end
 
-function battle(players, totalGames)
-	local games = {}
-	for gameCount = 1, totalGames do
-		local board = defaultBoard(8)
-		local starter = gameCount % 2 + 1
-		--printBoard(board, starter - 1)
-		if starter == 1 then
-			board = reverseBoard(invertBoard(board))
-		end
-		local game = {}
-		local turn = 0
-		local finished = false
-		while not finished do
-			local index = (turn + starter - 1) % 2 + 1
-			local player = players[index]
 
-			local move = player.play(board)
-			local error = checkErrors(board, move)
-
-			if error ~= nil then
-				finished = true
-			else
-				board = updateGame(board, move)
-				--printBoard(board, index)
-				board = reverseBoard(invertBoard(board))
-				finished = checkGame(board)
-				turn = turn + 1
-				game[turn] = move
-			end
-		end
-		games[gameCount] = game
-	end
-	return games
-end
+return game

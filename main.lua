@@ -1,10 +1,8 @@
-require("game")
-bot = require("bot")
+local game = require("game")
 
-size = 8
-board = defaultBoard(8)
+local baudelaire = require("baudelaire")
+local roulette = require("roulette")
 
-players = { bot, bot }
-totalGames = 1
-games = battle(players, totalGames)
-printGames(games, players, 3)
+game.amount = 1
+game.players = { baudelaire, roulette }
+game.play(4)

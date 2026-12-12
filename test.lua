@@ -1,5 +1,3 @@
-require("game")
-bot = require("bot")
 
 describe("bot.play", function()
   it("returns the first available move", function()
