@@ -2,9 +2,18 @@
 this repo aims to learn more about the game of checkers  
 the internatianal rules are used here for the games
 
-# checkers lib
+# checkers
+- board: is a table of tables of defined integers
+```lua
+{ 
+	{-1, 1, -1, 0, -1, 0, -1, 1, -1, 0},
+	{1, -1, 1, -0, 1, -0, 1, -1, 1, -0},
+	{-1, 1, -1, 0, -1, 0, -1, 1, -1, 0},
+	...
+}
+```
+
 - available.moves: returns all your available moves  
-example:
 ```lua
 { 
 	{ start = { x = 4, y = 3}, end = { x = 5,  y = 4} },
@@ -17,6 +26,6 @@ example:
 # create player
 ## requirements
 ### play
-- must get the board as imput
+- must get the board as input
 - must output the start and end cell of the moved piece
 
