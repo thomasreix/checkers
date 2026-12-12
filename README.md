@@ -3,14 +3,28 @@ this repo aims to learn more about the game of checkers
 the internatianal rules are used here for the games
 
 # checkers
-- board: is a table of tables of defined integers
+- cells: they are defined with a list of integers
+```lua
+blank = -1
+empty = 0
+player.pawn = 1
+player.queen = 2
+apponant.pawn = 3
+apponant.queen = 4
+```
+
+- board: table of tables of cells, integers
 ```lua
 { 
-	{-1, 1, -1, 0, -1, 0, -1, 1, -1, 0},
+	{-1, 1, -1, 0, -1, 0, -1, 3, -1, 0},
 	{1, -1, 1, -0, 1, -0, 1, -1, 1, -0},
-	{-1, 1, -1, 0, -1, 0, -1, 1, -1, 0},
+	{-1, 2, -1, 4, -1, 0, -1, 2, -1, 3},
 	...
 }
+```
+- move: a start and end defined with an x and a y
+```lua
+{ start = {x = 4, y = 3}, end = { x = 5, y = 4} }
 ```
 
 - available.moves: returns all your available moves  
