@@ -1,8 +1,6 @@
-local game = require("game")
+local checkers = require("checkers")
+local board = require("board")
 
-local baudelaire = require("baudelaire")
-local roulette = require("roulette")
-
-game.amount = 1
-game.players = { baudelaire, roulette }
-game.play(4)
+board.reset()
+print(#board, board[1][1])
+checkers.board.print(board, 1)

@@ -1,74 +1,105 @@
 local board = {}
 
 board.size = 10
+board.formation = 4
 
-board.blank = -1
-board.empty = 0
+local blank = -1
+local empty = 0
 
-board.player = {
+local player = {
 	pawn = 1,
 	queen = 2,
 }
-board.apponant = {
+local apponant = {
 	pawn = 3,
 	queen = 4,
 }
 
-board.characters = {
-	[board.blank] = " ",
-	[board.empty] = "-",
-	[board.player.pawn] = "●",
-	[board.player.queen] = "◉",	
-	[board.apponant.pawn] = "○",
-	[board.apponant.queen] = "◎",
+local characters = {
+	[blank] = " ",
+	[empty] = "-",
+	[player.pawn] = "●",
+	[player.queen] = "◉",	
+	[apponant.pawn] = "○",
+	[apponant.queen] = "◎",
 }
 
 board.reset = function()
-	local board.formation = board.size / 2 - 1
 	for y = 1, board.size do
-		local board.cell = board.empty
-		if y <= formation then
-			board.cell = board.player
+		local cell = empty
+		if y <= board.formation then
+			cell = player.pawn
 		elseif y > board.size - board.formation then
-			board.cell = board.apponant
+			cell = apponant.pawn
 		end
-		local board.row = {}
+		local row = {}
 		for x = 1, board.size do
 			if (y + x) % 2 == 0 then
-				board.row[x] = board.cell
+				row[x] = cell
 			else
-				board.row[x] = board.blank
+				row[x] = blank
 			end
 		end
-		board[y] = board.row
+		board[y] = row
+	end
+end
+
+board.apply = function(board.new)
+	for y, row in ipairs(board.new) then
+		board[y] = row
 	end
 end
 
 board.reverse = function()
-	local size = #board
-	local board.reversed = {}
+	local reversed = {}
+	reversed.board = board
 	for y, row in ipairs(board) do
-		local index = size - y + 1
-		board.reversed[index] = row
+		local index = board.size - y + 1
+		reversed[index] = row
 	end
-	return board.reversed
+	board = reversed.board
 end
 
 board.invert = function()
-	local board.inverted = {}
-	for board.y, board.row in ipairs(board) do
-		local board.inverted.row = {}
-		for board.x, board.cell in ipairs(board.row) do
-			local board.inverted.cell = board.cell
-			if     board.cell == board.player.pawn    then board.cell = board.apponant.pawn  end
-			elseif board.cell == board.player.queen   then board.cell = board.apponant.queen end
-			elseif board.cell == board.apponant.pawn  then board.cell = board.player.pawn    end
-			elseif board.cell == board.apponant.queen then board.cell = board.player.queen   end
-			board.inverted.row[x] = board.inverted.cell
+	local inverted = {}
+	inverted.board = {}
+	for y, row in ipairs(board) do
+		inverted.row = {}
+		for x, cell in ipairs(row) do
+			inverted.cell = cell
+			if     cell == player.pawn    then inverted.cell = apponant.pawn
+			elseif cell == player.queen   then inverted.cell = apponant.queen
+			elseif cell == apponant.pawn  then inverted.cell = player.pawn
+			elseif cell == apponant.queen then inverted.cell = player.queen end
+			inverted.row[x] = inverted.cell
 		end
-		board.inverted[y] = board.inverted.row
+		inverted.board[y] = inverted.row
 	end
-	return board.inverted
+	board.apply(inverted.board)
+end
+
+board.flip = function(board)
+	board.invert()
+	board.reverse()
+end
+
+
+board.print = function(turn)
+	local printed = {}
+	printed.board = board
+	printed.board.reverse()
+	if turn % 2 == 1 then
+		printed.board = board.flip()
+	end
+	print()
+	for y, row in ipairs(printed.board) do
+		printed.row = characters[row[1]]
+		for x = 2, board.size do
+			local cell = row[x]
+			printed.row = printed.row .. characters[cell]
+		end
+		print(printed.row)
+	end
 end
 
 return board
