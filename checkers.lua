@@ -1,22 +1,24 @@
+local board = require("board")
+
 local checkers = {}
 
-checkers.board = require("board")
 
 checkers.play = function(players, games)
 	local board = checkers.board
-	for game = 1,games do
+	for game = 1, games do
 		board.reset()
 		if game % 2 == 0 then 
 			board = board.reverse(board.invert(board)) 
 		end
 		
 		local turn = 1
-		while not checkers.finished(board, move) do
+		local finished = false
+		while not finished do
 			board.print(board, turn)
-			board = board.update(board, move)
 			players.current = players[(game + turn) % 2 + 1]
 			
 			local move = player.current.play(board)
+			board = board.update(board, move)
 			finished = checkers.status(board, move)
 
 			turn = turn + 1

@@ -19,7 +19,7 @@ local characters = {
 	[blank] = " ",
 	[empty] = "-",
 	[player.pawn] = "●",
-	[player.queen] = "◉",	
+	[player.queen] = "◉",
 	[apponant.pawn] = "○",
 	[apponant.queen] = "◎",
 }
@@ -44,20 +44,18 @@ board.reset = function()
 	end
 end
 
-board.apply = function(board.new)
-	for y, row in ipairs(board.new) then
+board.apply = function(new)
+	for y, row in ipairs(new) do
 		board[y] = row
 	end
 end
 
 board.reverse = function()
-	local reversed = {}
-	reversed.board = board
-	for y, row in ipairs(board) do
-		local index = board.size - y + 1
-		reversed[index] = row
-	end
-	board = reversed.board
+    local reversed = {}
+    for y = 1, board.size do
+        reversed[board.size - y + 1] = board[y]
+    end
+    board.apply(reversed)
 end
 
 board.invert = function()
@@ -78,28 +76,32 @@ board.invert = function()
 	board.apply(inverted.board)
 end
 
-board.flip = function(board)
+board.flip = function()
 	board.invert()
 	board.reverse()
 end
 
 
+local swap = {
+    [player.pawn]    = apponant.pawn,
+    [player.queen]   = apponant.queen,
+    [apponant.pawn]  = player.pawn,
+    [apponant.queen] = player.queen,
+}
+
 board.print = function(turn)
-	local printed = {}
-	printed.board = board
-	printed.board.reverse()
-	if turn % 2 == 1 then
-		printed.board = board.flip()
-	end
-	print()
-	for y, row in ipairs(printed.board) do
-		printed.row = characters[row[1]]
-		for x = 2, board.size do
-			local cell = row[x]
-			printed.row = printed.row .. characters[cell]
-		end
-		print(printed.row)
-	end
+    local odd = turn % 2 == 1
+    print()
+    for i = 1, board.size do
+        local y = odd and i or (board.size - i + 1)
+        local line = {}
+        for x = 1, board.size do
+            local cell = board[y][x]
+            if odd and swap[cell] then cell = swap[cell] end
+            line[x] = characters[cell]
+        end
+        print(table.concat(line, " "))
+    end
 end
 
 return board

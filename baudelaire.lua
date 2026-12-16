@@ -39,4 +39,3 @@ bot.play = function (board)
 end
 
 return bot
-s
