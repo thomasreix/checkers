@@ -1,6 +1,6 @@
 # introduction
 this repo aims to learn more about the game of checkers  
-the internatianal rules are used here for the games
+the international rules are used here for the games
 
 # checkers
 - cells: they are defined with a list of integers
@@ -15,31 +15,36 @@ apponant.queen = 4
 
 - board: table of tables of cells, integers
 ```lua
-{ 
-	{-1, 1, -1, 0, -1, 0, -1, 3, -1, 0},
-	{1, -1, 1, -0, 1, -0, 1, -1, 1, -0},
-	{-1, 2, -1, 4, -1, 0, -1, 2, -1, 3},
-	...
+{
+        {-1, 1, -1, 0, -1, 0, -1, 3, -1, 0},
+        {1, -1, 1, 0, 1, 0, 1, -1, 1, 0},
+        {-1, 2, -1, 4, -1, 0, -1, 2, -1, 3},
+        ...
 }
-```
-- move: a start and end defined with an x and a y
-```lua
-{ start = {x = 4, y = 3}, end = { x = 5, y = 4} }
 ```
 
-- available.moves: returns all your available moves  
+- move: an origin and a target defined with an x and a y, plus the pieces it captures
 ```lua
-{ 
-	{ start = { x = 4, y = 3}, end = { x = 5,  y = 4} },
-	{ start = { x = 1, y = 6}, end = { x = 2,  y = 7} },
-	{ start = { x = 9, y = 7}, end = { x = 10, y = 8} },
-	{ start = { x = 5, y = 5}, end = { x = 4,  y = 6} } 
-}
+{ origin = { x = 4, y = 3 }, target = { x = 6, y = 5 }, captured = { { x = 5, y = 4 } } }
+```
+`captured` is empty for a move that doesn't capture.
+
+- checkers.available(board): returns all your legal moves  
+  captures are mandatory and you must take the sequence that captures the most pieces
+
+- game: the moves and board frames of one game, plus the result
+```lua
+{ moves = {...}, frames = {...}, winner = "bot.first", turns = 37, pieces = 5 }
 ```
 
 # create player
 ## requirements
 ### play
 - must get the board as input
-- must output the start and end cell of the moved piece
+- must return one of the legal moves (see `checkers.available`), or the game stops with an error
+- the board is always seen from your side: you are `player` and move down the rows
+- must have a `name`
 
+## bots
+- `first`: plays the first legal move
+- `random`: plays a random legal move

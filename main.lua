@@ -1,7 +1,6 @@
 local checkers = require("checkers")
-local board = require("board")
+local bot = require("bot")
 
-local baudelaire = require("baudelaire")
-
-local players = { baudelaire, baudelaire}
-checkers.play(players, 1)
+local players = { bot.random, bot.random }
+local games = checkers.play(players, 1)
+checkers.print(games[1], 3)
