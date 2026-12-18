@@ -118,7 +118,11 @@ checkers.play = function(players, total)
     local board = checkers.board
     local games = {}
     for count_ = 1, total do
-        local game = { moves = {}, frames = {} }
+        local game = {
+            moves = {}, frames = {},
+            names = { players[1].name, players[2].name },
+            queens = { 0, 0 },  -- queens made by players[1] and players[2]
+        }
         board.reset()
         if count_ % 2 == 0 then board.flip() end
 
@@ -129,9 +133,13 @@ checkers.play = function(players, total)
 
             local moves = checkers.available(board)
             if #moves == 0 then
-                -- the board is in the mover's view, so the winner's pieces are the apponant's
+                -- the board is in the mover's view: the mover lost, the apponant won
+                local winnerPieces = count(board, apponant.pawn, apponant.queen)
+                local loserPieces  = count(board, player.pawn, player.queen)
+                game.winnerIndex = 3 - mover
                 game.winner = players[3 - mover].name
-                game.pieces = count(board, apponant.pawn, apponant.queen)
+                game.pieces = winnerPieces
+                game.advantage = winnerPieces - loserPieces
                 break
             end
 
@@ -144,6 +152,11 @@ checkers.play = function(players, total)
                 if sameMove(m, move) then legal = m break end
             end
             assert(legal, players[mover].name .. " played an illegal move")
+
+            if board[legal.origin.y][legal.origin.x] == player.pawn
+               and legal.target.y == board.size then
+                game.queens[mover] = game.queens[mover] + 1
+            end
 
             board.update(legal)
             board.flip()
@@ -175,6 +188,47 @@ checkers.print = function(game, columns)
     else
         print("draw after " .. game.turns .. " turns")
     end
+end
+
+checkers.result = function(games)
+    local total = #games
+    local names = games[1].names
+    local label = {}
+    for i = 1, 2 do
+        label[i] = names[i]
+        if names[1] == names[2] then label[i] = names[i] .. " #" .. i end
+    end
+
+    local wins, queens = { 0, 0 }, { 0, 0 }
+    local draws, advantage, decided = 0, 0, 0
+    for _, g in ipairs(games) do
+        if g.winnerIndex then
+            wins[g.winnerIndex] = wins[g.winnerIndex] + 1
+            advantage = advantage + g.advantage
+            decided = decided + 1
+        else
+            draws = draws + 1
+        end
+        queens[1] = queens[1] + g.queens[1]
+        queens[2] = queens[2] + g.queens[2]
+    end
+
+    if wins[1] == wins[2] then
+        print("who won: tie")
+    else
+        print("who won: " .. label[wins[1] > wins[2] and 1 or 2])
+    end
+
+    print(string.format("average piece advantage per game: %.2f",
+        decided > 0 and advantage / decided or 0))
+
+    print(string.format("average queens made per game: %s %.2f, %s %.2f",
+        label[1], queens[1] / total, label[2], queens[2] / total))
+
+    print(string.format("win percentage: %s %.1f%%, %s %.1f%%, draws %.1f%%",
+        label[1], wins[1] / total * 100,
+        label[2], wins[2] / total * 100,
+        draws / total * 100))
 end
 
 return checkers

@@ -34,8 +34,14 @@ apponant.queen = 4
 
 - game: the moves and board frames of one game, plus the result
 ```lua
-{ moves = {...}, frames = {...}, winner = "bot.first", turns = 37, pieces = 5 }
+{ moves = {...}, frames = {...}, names = {"first", "random"}, queens = {1, 0},
+  winner = "first", winnerIndex = 1, turns = 37, pieces = 5, advantage = 3 }
 ```
+
+- checkers.play(players, total): plays `total` games and returns them
+- checkers.print(game, columns): prints one game, `columns` boards per row
+- checkers.result(games): prints who won, the average piece advantage,
+  the average queens made per game and the win percentages
 
 # create player
 ## requirements
@@ -47,4 +53,5 @@ apponant.queen = 4
 
 ## bots
 - `first`: plays the first legal move
+- `last`: plays the last legal move
 - `random`: plays a random legal move

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>checkers</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --fg: #d8d8d8;
+    --muted: #8a8a8a;
+    --accent: #e0b050;
+    --panel: #181818;
+    --border: #2a2a2a;
+    --light: #c9b99a;
+    --dark: #5b4636;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    line-height: 1.6;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 20px 80px;
+  }
+  h1 { font-size: 2rem; margin: 0 0 4px; color: var(--accent); }
+  h2 { font-size: 1.15rem; margin: 40px 0 10px; color: var(--accent); }
+  p, li { color: var(--fg); }
+  .tagline { color: var(--muted); margin: 0 0 24px; }
+  a { color: var(--accent); }
+  code {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 0.92em;
+  }
+  pre {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  pre code { background: none; border: 0; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: normal; }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    width: min(100%, 420px);
+    aspect-ratio: 1;
+    margin: 16px 0;
+    border: 2px solid var(--border);
+  }
+  #board div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(14px, 4.4vw, 24px);
+  }
+  #board .l { background: var(--light); }
+  #board .d { background: var(--dark); }
+  .caption { color: var(--muted); font-size: 0.9rem; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>checkers</h1>
+  <p class="tagline">a Lua project to learn more about the game of checkers, using the international rules.</p>
+
+  <div id="board" aria-label="Starting position of a 10x10 checkers board"></div>
+  <p class="caption">starting position: ● is the player, ○ the apponant.</p>
+
+  <h2>rules</h2>
+  <ul>
+    <li>10x10 board, 4 rows of pawns per side.</li>
+    <li>Pawns move forward one square, and capture forward and backward.</li>
+    <li>Queens slide any distance along a diagonal, and can land on any empty square after a captured piece.</li>
+    <li>Captures are mandatory, and you must take the sequence that captures the most pieces.</li>
+    <li>Captured pieces are removed only when the sequence ends, and a piece can't be jumped twice.</li>
+    <li>A pawn is promoted only if its move ends on the last row.</li>
+  </ul>
+
+  <h2>run it</h2>
+<pre><code>git clone &lt;your repo url&gt;
+cd checkers
+lua main.lua</code></pre>
+  <p><code>main.lua</code> plays 100 games between two bots and prints the result:</p>
+<pre><code>local checkers = require("checkers")
+local bot = require("bot")
+
+local players = { bot.first, bot.random }
+local games = checkers.play(players, 100)
+checkers.result(games)</code></pre>
+  <p>Output looks like this (the numbers are only an example of the format):</p>
+<pre><code>who won: first
+average piece advantage per game: 3.40
+average queens made per game: first 1.20, random 0.70
+win percentage: first 60.0%, random 30.0%, draws 10.0%</code></pre>
+
+  <h2>data</h2>
+  <p>Cells are integers, a board is a table of rows of cells, and a move has an origin, a target and the pieces it captures.</p>
+<pre><code>blank = -1
+empty = 0
+player.pawn = 1
+player.queen = 2
+apponant.pawn = 3
+apponant.queen = 4
+
+{ origin = { x = 4, y = 3 }, target = { x = 6, y = 5 }, captured = { { x = 5, y = 4 } } }</code></pre>
+
+  <h2>bots</h2>
+  <table>
+    <tr><th>name</th><th>plays</th></tr>
+    <tr><td><code>first</code></td><td>the first legal move</td></tr>
+    <tr><td><code>last</code></td><td>the last legal move</td></tr>
+    <tr><td><code>random</code></td><td>a random legal move</td></tr>
+  </table>
+
+  <h2>create a player</h2>
+  <ul>
+    <li>must have a <code>name</code></li>
+    <li>its <code>play</code> function gets the board as input</li>
+    <li>the board is always seen from your side: you are <code>player</code> and move down the rows</li>
+    <li>it must return one of the moves from <code>checkers.available(board)</code></li>
+  </ul>
+<pre><code>local checkers = require("checkers")
+
+bot.mine = {
+    name = "mine",
+    play = function(board)
+        local moves = checkers.available(board)
+        return moves[1]
+    end,
+}</code></pre>
+
+  <h2>files</h2>
+  <table>
+    <tr><td><code>board.lua</code></td><td>board state, flipping, updating and rendering</td></tr>
+    <tr><td><code>checkers.lua</code></td><td>legal moves, playing games, printing and results</td></tr>
+    <tr><td><code>bot.lua</code></td><td>the bots</td></tr>
+    <tr><td><code>main.lua</code></td><td>runs the games</td></tr>
+  </table>
+
+  <footer>built with Lua. hosted on GitHub Pages.</footer>
+</main>
+
+<script>
+  // draw the starting position
+  (function () {
+    var board = document.getElementById("board");
+    var size = 10, formation = 4;
+    for (var y = 1; y <= size; y++) {
+      for (var x = 1; x <= size; x++) {
+        var cell = document.createElement("div");
+        var dark = (x + y) % 2 === 0;
+        cell.className = dark ? "d" : "l";
+        if (dark && y <= formation) {
+          cell.textContent = "\u25CF";
+          cell.style.color = "#111";
+        } else if (dark && y > size - formation) {
+          cell.textContent = "\u25CB";
+          cell.style.color = "#f4f4f4";
+        }
+        board.appendChild(cell);
+      }
+    }
+  })();
+</script>
+</body>
+</html>
