@@ -164,6 +164,7 @@
       <option value="random">random</option>
       <option value="first">first</option>
       <option value="last">last</option>
+      <option value="backtrack">backtrack</option>
     </select>
     <label for="light">light</label>
     <select id="light">
@@ -171,6 +172,7 @@
       <option value="random" selected>random</option>
       <option value="first">first</option>
       <option value="last">last</option>
+      <option value="backtrack">backtrack</option>
     </select>
     <label for="mode">bots move</label>
     <select id="mode">
@@ -190,9 +192,10 @@
     <button id="colors">colors</button>
   </div>
 
-  <p class="info">International rules, 10x10 board. Dark moves first. Captures are mandatory and you must take the sequence that captures the most pieces. Click a piece, then a blue dot.</p>
+  <p class="info">International rules, 10x10 board. Dark moves first. Captures are mandatory and you must take the sequence that captures the most pieces. Click a piece, then a blue dot. The bots are written in Lua (bot.lua) and run in your browser with Fengari.</p>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js"></script>
 <script>
 (function () {
   var SIZE = 10, FORMATION = 4, MAX_TURNS = 300;
@@ -208,7 +211,7 @@
   var STYLES = ["discs", "flat", "terminal"];
   var COLORS = ["classic", "forest", "ocean", "mono", "rose"];
 
-  // ---- rules ----
+  // ---- rules (for the board: showing moves and checking them) ----
   function newBoard() {
     var b = [];
     for (var y = 1; y <= SIZE; y++) {
@@ -317,11 +320,51 @@
     return n;
   }
 
-  var bots = {
-    first:  function (moves) { return moves[0]; },
-    last:   function (moves) { return moves[moves.length - 1]; },
-    random: function (moves) { return moves[Math.floor(Math.random() * moves.length)]; }
-  };
+  // ---- bots: they are written in Lua, see bot.lua and web.lua ----
+  var lua = { status: "loading", error: "" };
+
+  var BOOT = [
+    "local board, checkers, bot, web = ...",
+    "package.preload['board'] = assert(load(board, '=board.lua'))",
+    "package.preload['checkers'] = assert(load(checkers, '=checkers.lua'))",
+    "package.preload['bot'] = assert(load(bot, '=bot.lua'))",
+    "assert(load(web, '=web.lua'))()"
+  ].join("\n");
+
+  function loadLua() {
+    if (typeof fengari === "undefined") {
+      return Promise.reject(new Error("fengari-web could not be loaded"));
+    }
+    var files = ["board.lua", "checkers.lua", "bot.lua", "web.lua"];
+    return Promise.all(files.map(function (file) {
+      return fetch(file).then(function (response) {
+        if (!response.ok) throw new Error(file + " " + response.status);
+        return response.text();
+      });
+    })).then(function (sources) {
+      fengari.load(BOOT)(sources[0], sources[1], sources[2], sources[3]);
+      if (typeof window.luaBot !== "function") throw new Error("web.lua did not start");
+    });
+  }
+
+  // asks the Lua bot for a move, returns the matching legal move
+  function luaChoose(name, side, s) {
+    var text = "";
+    for (var y = 1; y <= SIZE; y++)
+      for (var x = 1; x <= SIZE; x++)
+        text += s.board[y][x] === BLANK ? "b" : String(s.board[y][x]);
+
+    var out = String(window.luaBot(name, text, String(side)));
+    if (out.indexOf("error:") === 0) throw new Error(out.slice(6).trim());
+
+    var p = out.split(",").map(Number);
+    for (var i = 0; i < s.moves.length; i++) {
+      var m = s.moves[i];
+      if (m.origin.x === p[0] && m.origin.y === p[1] &&
+          m.target.x === p[2] && m.target.y === p[3]) return m;
+    }
+    throw new Error(name + " played a move that is not legal: " + out);
+  }
 
   // ---- elements and settings ----
   var boardEl = document.getElementById("board");
@@ -366,7 +409,7 @@
   }
 
   // ---- game state ----
-  var states, cur, selected, timer;
+  var states, cur, selected, timer, botError = "";
 
   function makeState(board, turn, last) {
     return { board: board, turn: turn, last: last, moves: available(board, turn) };
@@ -387,6 +430,7 @@
     states = [makeState(newBoard(), 1, null)];
     cur = 0;
     selected = null;
+    botError = "";
     refresh();
   }
 
@@ -403,8 +447,18 @@
 
   function botPlay() {
     var s = states[cur];
-    pushMove(bots[controller(s.turn)](s.moves));
+    var move;
+    try {
+      move = luaChoose(controller(s.turn), s.turn, s);
+    } catch (e) {
+      botError = e && e.message ? e.message : String(e);
+      refresh();
+      return;
+    }
+    pushMove(move);
   }
+
+  function botsReady() { return lua.status === "ready" && !botError; }
 
   function schedule() {
     if (timer) { clearTimeout(timer); timer = null; }
@@ -412,6 +466,7 @@
     if (cur !== states.length - 1) return;
     if (isHuman(states[cur].turn)) return;
     if (modeEl.value !== "auto") return;
+    if (!botsReady()) return;
     timer = setTimeout(function () { timer = null; botPlay(); }, 450);
   }
 
@@ -434,6 +489,7 @@
     var s = states[cur];
     var res = result(cur);
     var humanTurn = res === 0 && isHuman(s.turn);
+    var botTurn = res === 0 && !isHuman(s.turn);
     var mustCapture = s.moves.length > 0 && s.moves[0].captured.length > 0;
 
     var movable = {}, hints = {};
@@ -483,6 +539,12 @@
     } else if (res !== 0) {
       var n = countPieces(s.board, res);
       statusEl.textContent = sideName(res) + " won in " + cur + " turns with " + n + " piece" + (n === 1 ? "" : "s");
+    } else if (botTurn && botError) {
+      statusEl.textContent = "bot error: " + botError;
+    } else if (botTurn && lua.status === "failed") {
+      statusEl.textContent = "Lua did not load: " + lua.error;
+    } else if (botTurn && lua.status === "loading") {
+      statusEl.textContent = "loading Lua...";
     } else if (cur !== states.length - 1) {
       statusEl.textContent = "move " + cur + " of " + (states.length - 1);
     } else if (humanTurn && mustCapture) {
@@ -492,7 +554,7 @@
     }
 
     prevBtn.disabled = cur === 0;
-    nextBtn.disabled = !(cur < states.length - 1 || (res === 0 && !isHuman(s.turn)));
+    nextBtn.disabled = !(cur < states.length - 1 || (botTurn && botsReady()));
   }
 
   // ---- events ----
@@ -518,7 +580,7 @@
   restartBtn.addEventListener("click", restart);
 
   prevBtn.addEventListener("click", function () {
-    if (cur > 0) { cur--; selected = null; refresh(); }
+    if (cur > 0) { cur--; selected = null; botError = ""; refresh(); }
   });
 
   nextBtn.addEventListener("click", function () {
@@ -526,7 +588,7 @@
       cur++;
       selected = null;
       refresh();
-    } else if (result(cur) === 0 && !isHuman(states[cur].turn)) {
+    } else if (result(cur) === 0 && !isHuman(states[cur].turn) && botsReady()) {
       botPlay();
     }
   });
@@ -542,12 +604,21 @@
   });
 
   [darkEl, lightEl, modeEl].forEach(function (el) {
-    el.addEventListener("change", function () { selected = null; save(); refresh(); });
+    el.addEventListener("change", function () { selected = null; botError = ""; save(); refresh(); });
   });
 
   load();
   applyLook();
   restart();
+
+  loadLua().then(function () {
+    lua.status = "ready";
+    refresh();
+  }).catch(function (e) {
+    lua.status = "failed";
+    lua.error = e && e.message ? e.message : String(e);
+    refresh();
+  });
 })();
 </script>
 </body>
