@@ -56,6 +56,7 @@ js.global.luaBot = function(...)
     local count = select("#", ...)
     local name, text, side = select(count - 2, ...)
     local ok, result = pcall(choose, tostring(name), tostring(text), tonumber(side))
-    if ok then return result end
-    return "error: " .. tostring(result)
+    if not ok then result = "error: " .. tostring(result) end
+    js.global.luaResult = result
+    return result
 end

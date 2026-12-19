@@ -323,13 +323,23 @@
   // ---- bots: they are written in Lua, see bot.lua and web.lua ----
   var lua = { status: "loading", error: "" };
 
-  var BOOT = [
-    "local board, checkers, bot, web = ...",
-    "package.preload['board'] = assert(load(board, '=board.lua'))",
-    "package.preload['checkers'] = assert(load(checkers, '=checkers.lua'))",
-    "package.preload['bot'] = assert(load(bot, '=bot.lua'))",
-    "assert(load(web, '=web.lua'))()"
-  ].join("\n");
+  // a chunk started from JavaScript gets no arguments, so the sources
+  // are put inside the Lua code itself as long strings
+  function longString(text) {
+    var level = "";
+    while (text.indexOf("]" + level + "]") !== -1) level += "=";
+    return "[" + level + "[\n" + text + "]" + level + "]";
+  }
+
+  function bootCode(sources) {
+    var names = ["board", "checkers", "bot"];
+    var code = names.map(function (name, i) {
+      return 'package.preload["' + name + '"] = assert(load(' +
+        longString(sources[i]) + ', "=' + name + '.lua"))';
+    });
+    code.push('assert(load(' + longString(sources[3]) + ', "=web.lua"))()');
+    return code.join("\n");
+  }
 
   function loadLua() {
     if (typeof fengari === "undefined") {
@@ -342,7 +352,7 @@
         return response.text();
       });
     })).then(function (sources) {
-      fengari.load(BOOT)(sources[0], sources[1], sources[2], sources[3]);
+      fengari.load(bootCode(sources))();
       if (typeof window.luaBot !== "function") throw new Error("web.lua did not start");
     });
   }
@@ -354,7 +364,10 @@
       for (var x = 1; x <= SIZE; x++)
         text += s.board[y][x] === BLANK ? "b" : String(s.board[y][x]);
 
-    var out = String(window.luaBot(name, text, String(side)));
+    window.luaResult = undefined;
+    var returned = window.luaBot(name, text, String(side));
+    // web.lua also stores its answer in luaResult, in case the return value is lost
+    var out = String(typeof returned === "string" ? returned : window.luaResult);
     if (out.indexOf("error:") === 0) throw new Error(out.slice(6).trim());
 
     var p = out.split(",").map(Number);
