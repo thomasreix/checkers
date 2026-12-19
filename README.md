@@ -2,6 +2,11 @@
 this repo aims to learn more about the game of checkers  
 the international rules are used here for the games
 
+# todo
+figure out how to make a backtraknig bot  
+make the website use lua instead of javascript  
+for the bot algorithim
+
 # checkers
 - cells: they are defined with a list of integers
 ```lua
