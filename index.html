@@ -12,173 +12,543 @@
     --accent: #e0b050;
     --panel: #181818;
     --border: #2a2a2a;
+
+    /* colors: classic */
     --light: #c9b99a;
     --dark: #5b4636;
+    --p1: #151515;
+    --p1b: #3a3a3a;
+    --p2: #f1f1f1;
+    --p2b: #bdbdbd;
+    --queen: #e0b050;
+    --g1: #e0b050;
+    --g2: #d8d8d8;
   }
+  :root[data-colors="forest"] {
+    --light: #d6e2c4; --dark: #3f6b45;
+    --p1: #1b1b1b; --p1b: #444; --p2: #f3efe0; --p2b: #c2bba0;
+    --queen: #d4a017; --g1: #7fd18b; --g2: #e8e8e8;
+  }
+  :root[data-colors="ocean"] {
+    --light: #c8d8e8; --dark: #3b5b7e;
+    --p1: #10202e; --p1b: #2c4a66; --p2: #f4f9ff; --p2b: #b4c7da;
+    --queen: #f0b44c; --g1: #6ab0ff; --g2: #e8e8e8;
+  }
+  :root[data-colors="mono"] {
+    --light: #bdbdbd; --dark: #4a4a4a;
+    --p1: #0d0d0d; --p1b: #2e2e2e; --p2: #fafafa; --p2b: #9a9a9a;
+    --queen: #e05a5a; --g1: #ffffff; --g2: #9a9a9a;
+  }
+  :root[data-colors="rose"] {
+    --light: #ecd3d8; --dark: #8a4b5a;
+    --p1: #1c1216; --p1b: #4a2f38; --p2: #fff7f8; --p2b: #d1a9b2;
+    --queen: #f2c14e; --g1: #ff8fa3; --g2: #e8e8e8;
+  }
+
   * { box-sizing: border-box; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--fg);
     font-family: ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace;
-    line-height: 1.6;
   }
   main {
-    max-width: 760px;
+    max-width: 620px;
     margin: 0 auto;
-    padding: 48px 20px 80px;
+    padding: 32px 16px 60px;
   }
-  h1 { font-size: 2rem; margin: 0 0 4px; color: var(--accent); }
-  h2 { font-size: 1.15rem; margin: 40px 0 10px; color: var(--accent); }
-  p, li { color: var(--fg); }
-  .tagline { color: var(--muted); margin: 0 0 24px; }
-  a { color: var(--accent); }
-  code {
+  h1 { font-size: 1.8rem; margin: 0 0 16px; color: var(--accent); }
+  .controls, .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .bar { margin-top: 14px; }
+  label { color: var(--muted); font-size: 0.9rem; }
+  select, button {
     background: var(--panel);
+    color: var(--fg);
     border: 1px solid var(--border);
     border-radius: 4px;
-    padding: 1px 5px;
-    font-size: 0.92em;
+    padding: 6px 10px;
+    font: inherit;
+    cursor: pointer;
   }
-  pre {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 14px 16px;
-    overflow-x: auto;
-    margin: 12px 0;
-  }
-  pre code { background: none; border: 0; padding: 0; }
-  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
-  th, td {
-    text-align: left;
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--border);
-  }
-  th { color: var(--muted); font-weight: normal; }
+  button:hover:not(:disabled), select:hover { border-color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  #status { min-height: 1.6em; margin: 12px 0; }
+
   #board {
     display: grid;
     grid-template-columns: repeat(10, 1fr);
-    width: min(100%, 420px);
+    width: 100%;
     aspect-ratio: 1;
-    margin: 16px 0;
     border: 2px solid var(--border);
+    user-select: none;
   }
-  #board div {
+  .cell {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: clamp(14px, 4.4vw, 24px);
   }
-  #board .l { background: var(--light); }
-  #board .d { background: var(--dark); }
-  .caption { color: var(--muted); font-size: 0.9rem; }
-  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; }
+  .cell.l { background: var(--light); }
+  .cell.d { background: var(--dark); }
+  .cell.last { box-shadow: inset 0 0 0 3px rgba(224, 176, 80, 0.6); }
+  .cell.sel { box-shadow: inset 0 0 0 4px #4aa3ff; }
+  .cell.movable { cursor: pointer; outline: 2px solid #4aa3ff; outline-offset: -2px; }
+  .cell.hint { cursor: pointer; }
+  .cell.hint::after {
+    content: "";
+    width: 28%;
+    height: 28%;
+    border-radius: 50%;
+    background: rgba(74, 163, 255, 0.8);
+  }
+
+  .piece {
+    width: 78%;
+    height: 78%;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+  }
+  .piece.p1 { background: var(--p1); border: 3px solid var(--p1b); }
+  .piece.p2 { background: var(--p2); border: 3px solid var(--p2b); }
+  .piece.queen::after {
+    content: "";
+    width: 52%;
+    height: 52%;
+    border-radius: 50%;
+    border: 3px solid var(--queen);
+  }
+  .glyph { display: none; }
+
+  /* style: flat */
+  #board[data-style="flat"] { border-color: transparent; }
+  #board[data-style="flat"] .piece { box-shadow: none; border: 0; width: 72%; height: 72%; }
+
+  /* style: terminal */
+  #board[data-style="terminal"] .cell.l { background: #0f0f0f; }
+  #board[data-style="terminal"] .cell.d { background: #1c1c1c; }
+  #board[data-style="terminal"] .cell.d.empty::before { content: "-"; color: #555; }
+  #board[data-style="terminal"] .cell.hint::before { display: none; }
+  #board[data-style="terminal"] .piece {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    width: 100%;
+    height: 100%;
+    font-size: clamp(18px, 5.6vw, 34px);
+    line-height: 1;
+  }
+  #board[data-style="terminal"] .piece::after { display: none; }
+  #board[data-style="terminal"] .glyph { display: block; }
+  #board[data-style="terminal"] .p1 .glyph { color: var(--g1); }
+  #board[data-style="terminal"] .p2 .glyph { color: var(--g2); }
+
+  .info { color: var(--muted); font-size: 0.85rem; margin-top: 18px; }
 </style>
 </head>
 <body>
 <main>
   <h1>checkers</h1>
-  <p class="tagline">a Lua project to learn more about the game of checkers, using the international rules.</p>
 
-  <div id="board" aria-label="Starting position of a 10x10 checkers board"></div>
-  <p class="caption">starting position: ● is the player, ○ the apponant.</p>
+  <div class="controls">
+    <label for="dark">dark</label>
+    <select id="dark">
+      <option value="human">human</option>
+      <option value="random">random</option>
+      <option value="first">first</option>
+      <option value="last">last</option>
+    </select>
+    <label for="light">light</label>
+    <select id="light">
+      <option value="human">human</option>
+      <option value="random" selected>random</option>
+      <option value="first">first</option>
+      <option value="last">last</option>
+    </select>
+    <label for="mode">bots move</label>
+    <select id="mode">
+      <option value="auto">automatically</option>
+      <option value="manual">with next move</option>
+    </select>
+  </div>
 
-  <h2>rules</h2>
-  <ul>
-    <li>10x10 board, 4 rows of pawns per side.</li>
-    <li>Pawns move forward one square, and capture forward and backward.</li>
-    <li>Queens slide any distance along a diagonal, and can land on any empty square after a captured piece.</li>
-    <li>Captures are mandatory, and you must take the sequence that captures the most pieces.</li>
-    <li>Captured pieces are removed only when the sequence ends, and a piece can't be jumped twice.</li>
-    <li>A pawn is promoted only if its move ends on the last row.</li>
-  </ul>
+  <div id="status"></div>
+  <div id="board"></div>
 
-  <h2>run it</h2>
-<pre><code>git clone &lt;your repo url&gt;
-cd checkers
-lua main.lua</code></pre>
-  <p><code>main.lua</code> plays 100 games between two bots and prints the result:</p>
-<pre><code>local checkers = require("checkers")
-local bot = require("bot")
+  <div class="bar">
+    <button id="restart">restart game</button>
+    <button id="prev">previous move</button>
+    <button id="next">next move</button>
+    <button id="style">style</button>
+    <button id="colors">colors</button>
+  </div>
 
-local players = { bot.first, bot.random }
-local games = checkers.play(players, 100)
-checkers.result(games)</code></pre>
-  <p>Output looks like this (the numbers are only an example of the format):</p>
-<pre><code>who won: first
-average piece advantage per game: 3.40
-average queens made per game: first 1.20, random 0.70
-win percentage: first 60.0%, random 30.0%, draws 10.0%</code></pre>
-
-  <h2>data</h2>
-  <p>Cells are integers, a board is a table of rows of cells, and a move has an origin, a target and the pieces it captures.</p>
-<pre><code>blank = -1
-empty = 0
-player.pawn = 1
-player.queen = 2
-apponant.pawn = 3
-apponant.queen = 4
-
-{ origin = { x = 4, y = 3 }, target = { x = 6, y = 5 }, captured = { { x = 5, y = 4 } } }</code></pre>
-
-  <h2>bots</h2>
-  <table>
-    <tr><th>name</th><th>plays</th></tr>
-    <tr><td><code>first</code></td><td>the first legal move</td></tr>
-    <tr><td><code>last</code></td><td>the last legal move</td></tr>
-    <tr><td><code>random</code></td><td>a random legal move</td></tr>
-  </table>
-
-  <h2>create a player</h2>
-  <ul>
-    <li>must have a <code>name</code></li>
-    <li>its <code>play</code> function gets the board as input</li>
-    <li>the board is always seen from your side: you are <code>player</code> and move down the rows</li>
-    <li>it must return one of the moves from <code>checkers.available(board)</code></li>
-  </ul>
-<pre><code>local checkers = require("checkers")
-
-bot.mine = {
-    name = "mine",
-    play = function(board)
-        local moves = checkers.available(board)
-        return moves[1]
-    end,
-}</code></pre>
-
-  <h2>files</h2>
-  <table>
-    <tr><td><code>board.lua</code></td><td>board state, flipping, updating and rendering</td></tr>
-    <tr><td><code>checkers.lua</code></td><td>legal moves, playing games, printing and results</td></tr>
-    <tr><td><code>bot.lua</code></td><td>the bots</td></tr>
-    <tr><td><code>main.lua</code></td><td>runs the games</td></tr>
-  </table>
-
-  <footer>built with Lua. hosted on GitHub Pages.</footer>
+  <p class="info">International rules, 10x10 board. Dark moves first. Captures are mandatory and you must take the sequence that captures the most pieces. Click a piece, then a blue dot.</p>
 </main>
 
 <script>
-  // draw the starting position
-  (function () {
-    var board = document.getElementById("board");
-    var size = 10, formation = 4;
-    for (var y = 1; y <= size; y++) {
-      for (var x = 1; x <= size; x++) {
-        var cell = document.createElement("div");
-        var dark = (x + y) % 2 === 0;
-        cell.className = dark ? "d" : "l";
-        if (dark && y <= formation) {
-          cell.textContent = "\u25CF";
-          cell.style.color = "#111";
-        } else if (dark && y > size - formation) {
-          cell.textContent = "\u25CB";
-          cell.style.color = "#f4f4f4";
-        }
-        board.appendChild(cell);
+(function () {
+  var SIZE = 10, FORMATION = 4, MAX_TURNS = 300;
+  var BLANK = -1, EMPTY = 0;
+  // side 1 (dark): cells 1 (man) and 2 (queen), moves down the rows
+  // side 2 (light): cells 3 (man) and 4 (queen), moves up the rows
+
+  var DIRS = [
+    { dx: -1, dy: -1 }, { dx: 1, dy: -1 },
+    { dx: -1, dy:  1 }, { dx: 1, dy:  1 }
+  ];
+  var GLYPHS = ["", "\u25CF", "\u25C9", "\u25CB", "\u25CE"];
+  var STYLES = ["discs", "flat", "terminal"];
+  var COLORS = ["classic", "forest", "ocean", "mono", "rose"];
+
+  // ---- rules ----
+  function newBoard() {
+    var b = [];
+    for (var y = 1; y <= SIZE; y++) {
+      b[y] = [];
+      for (var x = 1; x <= SIZE; x++) {
+        if ((x + y) % 2 !== 0) { b[y][x] = BLANK; continue; }
+        var cell = EMPTY;
+        if (y <= FORMATION) cell = 1;
+        else if (y > SIZE - FORMATION) cell = 3;
+        b[y][x] = cell;
       }
     }
-  })();
+    return b;
+  }
+
+  function cloneBoard(b) {
+    var c = [];
+    for (var y = 1; y <= SIZE; y++) c[y] = b[y].slice();
+    return c;
+  }
+
+  function at(b, x, y) { return b[y] ? b[y][x] : undefined; }
+  function owner(cell) { return cell === 1 || cell === 2 ? 1 : (cell === 3 || cell === 4 ? 2 : 0); }
+  function isQueenCell(cell) { return cell === 2 || cell === 4; }
+
+  function search(b, side, isQueen, x, y, taken, captured, results, origin) {
+    var extended = false;
+    DIRS.forEach(function (d) {
+      var vx = x + d.dx, vy = y + d.dy;
+      if (isQueen) {
+        while (at(b, vx, vy) === EMPTY) { vx += d.dx; vy += d.dy; }
+      }
+      var key = vy * 100 + vx;
+      var victim = at(b, vx, vy);
+      if (victim !== undefined && owner(victim) === 3 - side && !taken[key]) {
+        var lx = vx + d.dx, ly = vy + d.dy;
+        while (at(b, lx, ly) === EMPTY) {
+          extended = true;
+          taken[key] = true;
+          captured.push({ x: vx, y: vy });
+          search(b, side, isQueen, lx, ly, taken, captured, results, origin);
+          captured.pop();
+          delete taken[key];
+          if (!isQueen) break;
+          lx += d.dx; ly += d.dy;
+        }
+      }
+    });
+    if (!extended && captured.length > 0) {
+      results.push({
+        origin: { x: origin.x, y: origin.y },
+        target: { x: x, y: y },
+        captured: captured.slice()
+      });
+    }
+  }
+
+  function quiet(b, side, isQueen, x, y, results) {
+    var forward = side === 1 ? 1 : -1;
+    DIRS.forEach(function (d) {
+      if (isQueen || d.dy === forward) {
+        var tx = x + d.dx, ty = y + d.dy;
+        while (at(b, tx, ty) === EMPTY) {
+          results.push({ origin: { x: x, y: y }, target: { x: tx, y: ty }, captured: [] });
+          if (!isQueen) break;
+          tx += d.dx; ty += d.dy;
+        }
+      }
+    });
+  }
+
+  // every legal move for `side`: captures are mandatory and the longest wins
+  function available(b, side) {
+    var captures = [], steps = [];
+    for (var y = 1; y <= SIZE; y++) {
+      for (var x = 1; x <= SIZE; x++) {
+        var cell = b[y][x];
+        if (owner(cell) !== side) continue;
+        var q = isQueenCell(cell);
+        b[y][x] = EMPTY;
+        search(b, side, q, x, y, {}, [], captures, { x: x, y: y });
+        b[y][x] = cell;
+        quiet(b, side, q, x, y, steps);
+      }
+    }
+    if (captures.length === 0) return steps;
+    var most = 0;
+    captures.forEach(function (m) { most = Math.max(most, m.captured.length); });
+    return captures.filter(function (m) { return m.captured.length === most; });
+  }
+
+  function apply(b, move) {
+    var piece = b[move.origin.y][move.origin.x];
+    b[move.origin.y][move.origin.x] = EMPTY;
+    move.captured.forEach(function (c) { b[c.y][c.x] = EMPTY; });
+    if (piece === 1 && move.target.y === SIZE) piece = 2;
+    if (piece === 3 && move.target.y === 1) piece = 4;
+    b[move.target.y][move.target.x] = piece;
+  }
+
+  function countPieces(b, side) {
+    var n = 0;
+    for (var y = 1; y <= SIZE; y++)
+      for (var x = 1; x <= SIZE; x++)
+        if (owner(b[y][x]) === side) n++;
+    return n;
+  }
+
+  var bots = {
+    first:  function (moves) { return moves[0]; },
+    last:   function (moves) { return moves[moves.length - 1]; },
+    random: function (moves) { return moves[Math.floor(Math.random() * moves.length)]; }
+  };
+
+  // ---- elements and settings ----
+  var boardEl = document.getElementById("board");
+  var statusEl = document.getElementById("status");
+  var darkEl = document.getElementById("dark");
+  var lightEl = document.getElementById("light");
+  var modeEl = document.getElementById("mode");
+  var restartBtn = document.getElementById("restart");
+  var prevBtn = document.getElementById("prev");
+  var nextBtn = document.getElementById("next");
+  var styleBtn = document.getElementById("style");
+  var colorsBtn = document.getElementById("colors");
+
+  var look = { style: 0, colors: 0 };
+
+  function save() {
+    try {
+      localStorage.setItem("checkers", JSON.stringify({
+        style: look.style, colors: look.colors,
+        dark: darkEl.value, light: lightEl.value, mode: modeEl.value
+      }));
+    } catch (e) {}
+  }
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem("checkers") || "{}");
+      if (STYLES[s.style]) look.style = s.style;
+      if (COLORS[s.colors]) look.colors = s.colors;
+      [[darkEl, s.dark], [lightEl, s.light], [modeEl, s.mode]].forEach(function (p) {
+        for (var i = 0; i < p[0].options.length; i++)
+          if (p[0].options[i].value === p[1]) p[0].value = p[1];
+      });
+    } catch (e) {}
+  }
+
+  function applyLook() {
+    boardEl.setAttribute("data-style", STYLES[look.style]);
+    document.documentElement.setAttribute("data-colors", COLORS[look.colors]);
+    styleBtn.textContent = "style: " + STYLES[look.style];
+    colorsBtn.textContent = "colors: " + COLORS[look.colors];
+  }
+
+  // ---- game state ----
+  var states, cur, selected, timer;
+
+  function makeState(board, turn, last) {
+    return { board: board, turn: turn, last: last, moves: available(board, turn) };
+  }
+
+  function controller(side) { return (side === 1 ? darkEl : lightEl).value; }
+  function isHuman(side) { return controller(side) === "human"; }
+
+  // 0 = not over, 1 or 2 = that side won, -1 = draw
+  function result(idx) {
+    var s = states[idx];
+    if (s.moves.length === 0) return 3 - s.turn;
+    if (idx >= MAX_TURNS) return -1;
+    return 0;
+  }
+
+  function restart() {
+    states = [makeState(newBoard(), 1, null)];
+    cur = 0;
+    selected = null;
+    refresh();
+  }
+
+  function pushMove(move) {
+    var s = states[cur];
+    states.length = cur + 1;            // playing from the past drops the future
+    var nb = cloneBoard(s.board);
+    apply(nb, move);
+    states.push(makeState(nb, 3 - s.turn, move));
+    cur++;
+    selected = null;
+    refresh();
+  }
+
+  function botPlay() {
+    var s = states[cur];
+    pushMove(bots[controller(s.turn)](s.moves));
+  }
+
+  function schedule() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (result(cur) !== 0) return;
+    if (cur !== states.length - 1) return;
+    if (isHuman(states[cur].turn)) return;
+    if (modeEl.value !== "auto") return;
+    timer = setTimeout(function () { timer = null; botPlay(); }, 450);
+  }
+
+  function refresh() {
+    render();
+    schedule();
+  }
+
+  // ---- rendering ----
+  // dark is drawn at the bottom, unless only light is human
+  function rotated() { return !(isHuman(2) && !isHuman(1)); }
+
+  function view(x, y) {            // its own inverse
+    return rotated() ? { x: SIZE + 1 - x, y: SIZE + 1 - y } : { x: x, y: y };
+  }
+
+  function sideName(side) { return (side === 1 ? "dark" : "light") + " (" + controller(side) + ")"; }
+
+  function render() {
+    var s = states[cur];
+    var res = result(cur);
+    var humanTurn = res === 0 && isHuman(s.turn);
+    var mustCapture = s.moves.length > 0 && s.moves[0].captured.length > 0;
+
+    var movable = {}, hints = {};
+    if (humanTurn) {
+      s.moves.forEach(function (m) { movable[m.origin.y * 100 + m.origin.x] = true; });
+      if (selected) {
+        s.moves.forEach(function (m) {
+          if (m.origin.x === selected.x && m.origin.y === selected.y)
+            hints[m.target.y * 100 + m.target.x] = true;
+        });
+      }
+    }
+
+    boardEl.innerHTML = "";
+    for (var vy = 1; vy <= SIZE; vy++) {
+      for (var vx = 1; vx <= SIZE; vx++) {
+        var p = view(vx, vy);
+        var x = p.x, y = p.y;
+        var key = y * 100 + x;
+        var cell = s.board[y][x];
+        var el = document.createElement("div");
+        var cls = "cell " + (cell === BLANK ? "l" : "d");
+        if (cell === EMPTY) cls += " empty";
+        if (s.last && ((s.last.origin.x === x && s.last.origin.y === y) ||
+                       (s.last.target.x === x && s.last.target.y === y))) cls += " last";
+        if (selected && selected.x === x && selected.y === y) cls += " sel";
+        if (movable[key]) cls += " movable";
+        if (hints[key]) cls += " hint";
+        el.className = cls;
+        if (owner(cell) !== 0) {
+          var piece = document.createElement("div");
+          piece.className = "piece p" + owner(cell) + (isQueenCell(cell) ? " queen" : "");
+          var glyph = document.createElement("span");
+          glyph.className = "glyph";
+          glyph.textContent = GLYPHS[cell];
+          piece.appendChild(glyph);
+          el.appendChild(piece);
+        }
+        el.setAttribute("data-x", x);
+        el.setAttribute("data-y", y);
+        boardEl.appendChild(el);
+      }
+    }
+
+    if (res === -1) {
+      statusEl.textContent = "draw after " + cur + " turns";
+    } else if (res !== 0) {
+      var n = countPieces(s.board, res);
+      statusEl.textContent = sideName(res) + " won in " + cur + " turns with " + n + " piece" + (n === 1 ? "" : "s");
+    } else if (cur !== states.length - 1) {
+      statusEl.textContent = "move " + cur + " of " + (states.length - 1);
+    } else if (humanTurn && mustCapture) {
+      statusEl.textContent = "you must capture";
+    } else {
+      statusEl.textContent = "";
+    }
+
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = !(cur < states.length - 1 || (res === 0 && !isHuman(s.turn)));
+  }
+
+  // ---- events ----
+  boardEl.addEventListener("click", function (e) {
+    var el = e.target.closest(".cell");
+    var s = states[cur];
+    if (!el || result(cur) !== 0 || !isHuman(s.turn)) return;
+    var x = parseInt(el.getAttribute("data-x"), 10);
+    var y = parseInt(el.getAttribute("data-y"), 10);
+
+    if (selected) {
+      for (var i = 0; i < s.moves.length; i++) {
+        var m = s.moves[i];
+        if (m.origin.x === selected.x && m.origin.y === selected.y &&
+            m.target.x === x && m.target.y === y) { pushMove(m); return; }
+      }
+    }
+    var canMove = s.moves.some(function (m) { return m.origin.x === x && m.origin.y === y; });
+    selected = canMove ? { x: x, y: y } : null;
+    render();
+  });
+
+  restartBtn.addEventListener("click", restart);
+
+  prevBtn.addEventListener("click", function () {
+    if (cur > 0) { cur--; selected = null; refresh(); }
+  });
+
+  nextBtn.addEventListener("click", function () {
+    if (cur < states.length - 1) {
+      cur++;
+      selected = null;
+      refresh();
+    } else if (result(cur) === 0 && !isHuman(states[cur].turn)) {
+      botPlay();
+    }
+  });
+
+  styleBtn.addEventListener("click", function () {
+    look.style = (look.style + 1) % STYLES.length;
+    applyLook(); save();
+  });
+
+  colorsBtn.addEventListener("click", function () {
+    look.colors = (look.colors + 1) % COLORS.length;
+    applyLook(); save();
+  });
+
+  [darkEl, lightEl, modeEl].forEach(function (el) {
+    el.addEventListener("change", function () { selected = null; save(); refresh(); });
+  });
+
+  load();
+  applyLook();
+  restart();
+})();
 </script>
 </body>
 </html>
